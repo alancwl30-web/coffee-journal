@@ -1,4 +1,4 @@
-import {emptyState,readState,queueChanges,mergeSnapshot,acknowledge} from './cloud-core.mjs';
+import {readState,queueChanges,mergeSnapshot,acknowledge} from './cloud-core.mjs';
 export async function connectMatcha(onRows,onStatus,onAccount){
  const sdk=await import('./firebase-sdk.mjs');let user=null,state=null,epoch=0,off=null,ready=false,error='',serverSeen=false;const flights=new Set();
  const localKey='slowbrew-matcha-local-v1',key=uid=>'slowbrew-matcha-cloud-v1:'+uid;

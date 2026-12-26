@@ -1,0 +1,49 @@
+name: Coffee Journal regression
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: coffee-regression-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  regression:
+    name: Node regression
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Run all journal tests
+        shell: bash
+        run: |
+          shopt -s nullglob
+          tests=(test-*.cjs test-*.mjs)
+          if (( ${#tests[@]} < 10 )); then
+            echo "::error::Expected at least 10 regression scripts"
+            exit 1
+          fi
+          failed=0
+          for test in "${tests[@]}"; do
+            echo "::group::Running $test"
+            if node --permission --allow-fs-read="$PWD" "./$test"; then
+              echo "PASS $test"
+            else
+              echo "::error::Failed $test"
+              failed=$((failed+1))
+            fi
+            echo "::endgroup::"
+          done
+          echo "Regression scripts: ${#tests[@]} total, $failed failed" >> "$GITHUB_STEP_SUMMARY"
+          (( failed == 0 ))

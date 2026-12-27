@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),fs=require('node:fs');const C=require('./dist/matcha-core.js');
-const base={title:'Test matcha',powder:3,water:40,milk:150,ice:80,sweetener:5,temp:80,whiskSeconds:30,rating:4,notes:'private',date:'2026-11-22',kind:'drink',tinId:'tin'};
+const base={style:'熱 Latte',title:'Test matcha',powder:3,water:40,milk:150,ice:80,sweetener:5,temp:80,whiskSeconds:30,rating:4,notes:'private',date:'2026-11-22',kind:'drink',tinId:'tin'};
 assert.equal(C.scale(base,2).milk,300);assert.equal(C.scale(base,2,true).milk,150);assert.equal(C.scale(base,2,true).water,80);assert.equal(C.scale(base,2).temp,80);assert.equal(C.scale(base,2).whiskSeconds,30);assert.equal(base.powder,3);assert.throws(()=>C.scale(base,0));assert.throws(()=>C.validate({...base,powder:0}));
 const tin={id:'tin',weight:30};assert.equal(C.remaining(tin,[base]),27);assert.equal(C.remaining(tin,[{...base,powder:4}]),26);assert.equal(C.remaining(tin,[{...base,_deleted:true}]),30);assert.equal(C.remaining(tin,[{...base,kind:'recipe'}]),30);assert.equal(C.remaining({...tin,id:'other'},[base]),30);
 const recipe=C.recipe(base,'recipe');assert.equal(recipe.rating,undefined);assert.equal(recipe.date,undefined);assert.equal(recipe.notes,undefined);assert.equal(recipe.kind,'recipe');assert.equal(C.rebrew(base).rating,undefined);
@@ -44,5 +44,19 @@ assert.equal(C.previousComparable(current,[minuteEarlier,preciseEarlier]),precis
 const validLeap={...previous,date:'2024-02-29T12:00'};
 const badLeap={...previous,id:'bad-leap',date:'2025-02-29T12:00'};
 assert.equal(C.previousComparable(current,[validLeap,badLeap]),validLeap);
+const iced={...minuteEarlier,id:'iced',style:'凍 Latte'};
+assert.equal(C.previousComparable(current,[iced,previous]),previous);
+assert.equal(C.previousComparable(current,[previous,iced]),previous);
+assert.equal(C.previousComparable(current,[iced]),null);
+assert.equal(C.previousComparable(unlinked,[{...iced,tinId:''},{...previous,tinId:''}]).id,previous.id);
+for(const style of ['純抹茶','凍 Latte']){
+ const earlier={...previous,style};
+ assert.equal(C.previousComparable({...current,style},[minuteEarlier,earlier]),earlier);
+}
+for(const style of [undefined,null,'','Hot latte','其他']){
+ const legacy={...previous,style};
+ assert.equal(C.previousComparable(current,[legacy]),null);
+ assert.equal(C.previousComparable({...current,style},[legacy,previous]),null);
+}
 const cloud=fs.readFileSync('dist/matcha-cloud.mjs','utf8');assert(!cloud.includes("'brews'"));assert(cloud.includes("'matcha'"));assert(!cloud.includes('slowbrew-v1'));
 console.log('Matcha: ratios, fixed milk, unchanged time/temperature, per-tin stock, edits/deletion, recipe cleanup, deterministic previous comparison and storage namespace separation passed.');

@@ -23,13 +23,14 @@
   const stamp=date+'T'+hour+':'+minute+':'+second+'.'+fraction.padEnd(3,'0');
   return {start:stamp,end:stamp};
  }
+ const drinkStyles=new Set(['純抹茶','熱 Latte','凍 Latte']);
  function previousComparable(current,rows){
-  if(!current||current.kind!=='drink'||current._deleted)return null;
+  if(!current||current.kind!=='drink'||current._deleted||!drinkStyles.has(current.style))return null;
   const target=dateRange(current.date);
   if(!target)return null;
   let best=null,bestDate=null;
   for(const row of rows){
-   if(!row||row.kind!=='drink'||row._deleted||row.id===current.id)continue;
+   if(!row||row.kind!=='drink'||row._deleted||row.id===current.id||row.style!==current.style)continue;
    if(current.tinId?row.tinId!==current.tinId:row.title!==current.title)continue;
    const date=dateRange(row.date);
    if(!date||date.end>=target.start)continue;

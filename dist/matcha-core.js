@@ -6,5 +6,43 @@
  const recipe=(r,id)=>{const n={...r,id,kind:'recipe'};for(const k of ['date','rating','strength','bitterness','sweetness','smoothness','clumps','milkBalance','notes','actualSeconds'])delete n[k];return n};
  const rebrew=r=>{const n=recipe(r,'');delete n.id;n.kind='drink';return n};
  const compare=(a,b)=>['powder','water','milk','temp','whiskSeconds','rating'].map(key=>({key,before:a[key]??'',after:b[key]??''}));
- const api={scale,validate,remaining,recipe,rebrew,compare};if(typeof module!=='undefined')module.exports=api;else root.MatchaCore=api;
+ // Compare stored local wall times, without host-time-zone or Date parsing.
+ // A legacy date-only record occupies the whole day; its time cannot be inferred.
+ function dateRange(value){
+  if(typeof value!=='string')return null;
+  const m=/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?)?$/.exec(value);
+  if(!m)return null;
+  const [,year,month,day,hour,minute,second='00',fraction='']=m;
+  const y=Number(year),mo=Number(month),d=Number(day);
+  const leap=y%4===0&&(y%100!==0||y%400===0);
+  const days=[31,leap?29:28,31,30,31,30,31,31,30,31,30,31];
+  if(!y||mo<1||mo>12||d<1||d>days[mo-1])return null;
+  const date=year+'-'+month+'-'+day;
+  if(hour===undefined)return {start:date+'T00:00:00.000',end:date+'T23:59:59.999'};
+  if(Number(hour)>23||Number(minute)>59||Number(second)>59)return null;
+  const stamp=date+'T'+hour+':'+minute+':'+second+'.'+fraction.padEnd(3,'0');
+  return {start:stamp,end:stamp};
+ }
+ const drinkStyles=new Set(['純抹茶','熱 Latte','凍 Latte']);
+ function previousComparable(current,rows){
+  if(!current||current.kind!=='drink'||current._deleted||!drinkStyles.has(current.style))return null;
+  const target=dateRange(current.date);
+  if(!target)return null;
+  let best=null,bestDate=null;
+  for(const row of rows){
+   if(!row||row.kind!=='drink'||row._deleted||row.id===current.id||row.style!==current.style)continue;
+   if(current.tinId?row.tinId!==current.tinId:row.title!==current.title)continue;
+   const date=dateRange(row.date);
+   if(!date||date.end>=target.start)continue;
+   // Prefer the latest known start. When starts coincide, prefer a precise
+   // time over an unknown one, then use the persisted ID to break ties.
+   if(!best||date.start>bestDate.start||
+      (date.start===bestDate.start&&(date.end<bestDate.end||
+       (date.end===bestDate.end&&String(row.id)<String(best.id))))){
+    best=row;bestDate=date;
+   }
+  }
+  return best;
+ }
+ const api={scale,validate,remaining,recipe,rebrew,compare,previousComparable};if(typeof module!=='undefined')module.exports=api;else root.MatchaCore=api;
 })(typeof window==='undefined'?{}:window);

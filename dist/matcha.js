@@ -1,5 +1,5 @@
 (()=>{
- const C=MatchaCore,copy=x=>JSON.parse(JSON.stringify(x)),id=()=> 'matcha-'+crypto.randomUUID();let rows=[],sync={ready:false},cloud,account=null,editId=null,mode='drink',tinEditing=null,opening=false,baseline=null,builtins=[],recipeContext={};
+ const C=MatchaCore,copy=x=>JSON.parse(JSON.stringify(x)),id=()=> 'matcha-'+crypto.randomUUID();let rows=[],sync={ready:false},cloud,account=null,editId=null,mode='drink',tinEditing=null,opening=false,builtins=[],recipeContext={};
  const nav=document.createElement('button');nav.dataset.page='matcha';nav.textContent='抹茶日誌';document.querySelector('nav').append(nav);
  const css=document.createElement('link');css.rel='stylesheet';css.href='matcha.css';document.head.append(css);
  const dialog=document.createElement('dialog');dialog.id='matcha-editor';document.body.append(dialog);
@@ -34,7 +34,12 @@
  if(b.dataset.mEdit)open(find(b.dataset.mEdit),'drink',true);if(b.dataset.mRecipeEdit)open(find(b.dataset.mRecipeEdit),'recipe',true);if(b.dataset.mUse||b.dataset.mAgain)open(C.rebrew(find(b.dataset.mUse||b.dataset.mAgain)));
  if(b.dataset.mSaveRecipe)cloud.save(C.recipe(find(b.dataset.mSaveRecipe),id()));if(b.dataset.mDelete){removing=b.dataset.mDelete;confirmDialog.returnValue='';confirmDialog.showModal()}
  if(b.hasAttribute('data-m-draft')){open();f.querySelector('[data-matcha-resume]').click()}if(b.hasAttribute('data-m-retry'))cloud?.retry();if(b.hasAttribute('data-m-import'))cloud?.importLocal();
- if(b.dataset.mCompare){const r=find(b.dataset.mCompare),others=drinks().filter(x=>x.id!==r.id&&(r.tinId?x.tinId===r.tinId:x.title===r.title));baseline=others.find(x=>String(x.date)<String(r.date));compare.innerHTML='<h2>比較抹茶</h2>'+(baseline?`<p>較早一杯／今次</p><table>${C.compare(baseline,r).map(x=>`<tr><th>${esc({powder:'抹茶粉 g',water:'打茶用水 g',milk:'奶量 ml',temp:'水溫 °C',whiskSeconds:'打茶時間 秒',rating:'整體滿意度'}[x.key])}</th><td>${esc(x.before)}</td><td>${esc(x.after)}</td></tr>`).join('')}</table>`:'<p>未有同款抹茶嘅較早記錄。</p>')+'<button type="button" data-m-compare-close>關閉</button>';compare.showModal()}
+ if(b.dataset.mCompare){
+  const r=find(b.dataset.mCompare),baseline=C.previousComparable(r,drinks());
+  const heading=(label,cup)=>`<th scope="col">${label}<br><time>${esc(cup.date.replace('T',' '))}</time><br><span>${esc(cup.style)}</span></th>`;
+  compare.innerHTML='<h2>比較抹茶</h2>'+(baseline?`<table>
+   <thead><tr><td></td>${heading('較早一杯',baseline)}${heading('今次一杯',r)}</tr></thead>
+   <tbody>${C.compare(baseline,r).map(x=>`<tr><th>${esc({powder:'抹茶粉 g',water:'打茶用水 g',milk:'奶量 ml',temp:'水溫 °C',whiskSeconds:'打茶時間 秒',rating:'整體滿意度'}[x.key])}</th><td>${esc(x.before)}</td><td>${esc(x.after)}</td></tr>`).join('')}</tbody></table>`:'<p>未有同款抹茶、同飲品類型嘅較早記錄可供比較。</p>')+'<button type="button" data-m-compare-close>關閉</button>';compare.showModal()}
  if(b.hasAttribute('data-m-compare-close'))compare.close();if(b.hasAttribute('data-m-export')){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({version:1,matcha:rows},null,2)],{type:'application/json'}));a.download='matcha-journal.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
  });
  // Coffee retains its own form, data, counters and stock. This entry changes only the visible page.
